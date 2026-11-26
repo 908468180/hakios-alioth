@@ -42,6 +42,9 @@ enum {
 	                                         * and keyboard (board/virtio_net.c, board/virtio_input.c) */
 	HAKIOS_HAS_GPU_A660     = 1u << 14,     /* an Adreno of the A660 family behind a GMU; what differs from one to
 	                                         * the next is the board's gpu { } (board/adreno.c, gpu=1) */
+	HAKIOS_HAS_GPU_A650     = 1u << 22,     /* an Adreno of the A650/Kona family (Adreno 650), behind a GMU; the same
+	                                         * driver as the A660 (board/adreno.c), what differs is the register layouts
+	                                         * the SoC fixes and the board's gpu { } (chip_id 0x06050002) */
 	/*
 	 * Drivers of one part, wired the way one phone has it (the pins, the bus, the chip): a board lists
 	 * one only if it has that part wired that way. Asked for on any other board, the driver says so and
@@ -50,6 +53,8 @@ enum {
 	HAKIOS_HAS_TOUCH_GOODIX    = 1u << 5,   /* Goodix GT9916 or FocalTech FT3680 on SPI, wired as touch { } says (board/goodix.c) */
 	HAKIOS_HAS_TOUCH_FT3658U   = 1u << 6,   /* FocalTech FT3658U on SPI, wired as touch { } says (board/fts.c) */
 	HAKIOS_HAS_SPEAKER_AW88261 = 1u << 7,   /* two Awinic AW88261 amplifiers on I2C (board/speaker.c, board/sound.c) */
+	HAKIOS_HAS_SPEAKER_CS35L41 = 1u << 23,  /* two Cirrus CS35L41 amplifiers on I2C, wired as speaker { } says
+	                                         * (board/speaker_cs35l41.c); their protection runs on the chips' own DSPs */
 	HAKIOS_HAS_HAPTIC_AW86927  = 1u << 8,   /* an Awinic AW86927 vibration motor driver (board/haptic.c) */
 	HAKIOS_HAS_TORCH_PM8350C   = 1u << 9,   /* the flash LED module of a PM8350C (board/torch.c) */
 	HAKIOS_HAS_CAMERA_SM7325   = 1u << 10,  /* cameras on an SM7325's camera blocks, powered by a PM8008, wired as
@@ -302,6 +307,7 @@ struct hakios_board {
 		uint8_t sda, scl;               /* the bus's two lines, pins of the SoC */
 		uint8_t address[2];             /* each one's I2C address; the first plays the sound's slot 0 */
 		uint8_t interrupt[2];           /* each one's interrupt pin (only looked at) */
+		uint8_t reset;                  /* the shared reset pin (0xff: none, as the AW88261; the CS35L41 has one) */
 		uint8_t sound_pin[4];           /* the sound's own pins: bit clock, frame sync, data in, data out */
 		uint8_t sound_function;         /* which of those pins' functions is the sound's (the SoC's first MI2S: 1) */
 		uint8_t tdm;                    /* which of the SoC's TDM interfaces they are on: 0 the primary ... 4 the quinary */

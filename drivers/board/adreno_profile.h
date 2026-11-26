@@ -40,8 +40,8 @@ adreno_profile_for_board(void)
 	const struct hakios_board *board = hakios_board();
 	struct adreno_board_profile *p = &adreno_of_board;
 
-	if (!hakios_board_has(HAKIOS_HAS_GPU_A660) || board->gpu.chip_id == 0 || board->gpu.speed_count == 0 ||
-	    board->gpu.speed_count > 5) {
+	if ((!hakios_board_has(HAKIOS_HAS_GPU_A660) && !hakios_board_has(HAKIOS_HAS_GPU_A650)) ||
+	    board->gpu.chip_id == 0 || board->gpu.speed_count == 0 || board->gpu.speed_count > 5) {
 		return NULL;
 	}
 	p->board = board->name;
