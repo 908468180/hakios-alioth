@@ -1713,7 +1713,7 @@ step_gmu_space(void)
 	if (!cx_ready()) {
 		return false;
 	}
-	announce("find the GMU's firmware, fw/a660_gmu.bin, in the small image, and make the memory it asks for");
+	announce("find the GMU's firmware in the small image, and make the memory it asks for");
 	gmu_firmware = image_file(gpu_profile ? gpu_profile->firmware_directory : "fw", GPU_FW_GMU, &gmu_firmware_size);
 	if (gmu_firmware == NULL) {
 		return false;
@@ -2580,7 +2580,7 @@ step_core_space(void)
 	if (private) {
 		printf("adreno: gpu_private=1: the ring and the fences are the core's privileged accesses' alone\n");
 	}
-	announce("make the 3D core's memory: its ring, its microcode (fw/a660_sqe.fw), a page to try writing to");
+	announce("make the 3D core's memory: its ring, its microcode, a page to try writing to");
 	microcode = image_file(gpu_profile ? gpu_profile->firmware_directory : "fw", GPU_FW_SQE, &size);
 	if (microcode == NULL || size < 8 || size > 0x40000 ||
 	    !block_new(&core_space, &core_ring, CORE_RING_ADDRESS, CORE_RING_SIZE, kernels) ||
