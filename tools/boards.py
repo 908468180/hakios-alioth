@@ -339,7 +339,7 @@ def feature_needs(feature, board, soc):
         needs.append(f'intf1 in [display] and [clocks] in {soc_file}')
     if feature == 'display-scan' and clocks_missing(soc):
         needs.append(f'{clocks_missing(soc)} in [clocks] of {soc_file}')
-    if feature in ('gpu-a660', 'gpu-a650') and clocks_missing(soc, ('gcc_disp_ahb_cbcr',)):
+    if feature == 'gpu-a660' and clocks_missing(soc, ('gcc_disp_ahb_cbcr',)):
         needs.append(f'gcc_disp_ahb_cbcr in [clocks] of {soc_file}')
     radio = board.get('wifi')
     if feature == 'wifi-wcn6750' and not (isinstance(radio, dict) and 'dsp_memory' in radio and 'dsp_memory_size' in radio):
@@ -762,12 +762,16 @@ def load(problems=None):
         amps = data.get('speaker')
         if amps is not None:
             wires = [amps['sda'], amps['scl']] + list(amps['interrupts'])
-            if 'sound_pins' in amps and amps['sound_pins'] is not None:
+            has_sound_pins = 'sound_pins' in amps and amps['sound_pins'] is not None
+            if has_sound_pins:
                 wires += list(amps['sound_pins'])
             if len(amps['interrupts']) != 2 or any(not 0 <= pin <= 255 for pin in wires) or \
                     len(set(wires)) != len(wires):
-                problems.add(f'{rel} [speaker]', 'sda, scl and the two interrupts are four different pins of the SoC, 0 to 255')
-            if 'sound_pins' in amps and amps['sound_pins'] is not None and len(amps['sound_pins']) != 4:
+                problems.add(f'{rel} [speaker]',
+                             'sda, scl, the two interrupts and the four sound_pins are eight different pins of the SoC, 0 to 255'
+                             if has_sound_pins else
+                             'sda, scl and the two interrupts are four different pins of the SoC, 0 to 255')
+            if has_sound_pins and len(amps['sound_pins']) != 4:
                 problems.add(f'{rel} [speaker]', 'sound_pins are the sound\'s four pins: bit clock, frame sync, data in, data out')
             if 'reset' in amps and amps['reset'] is not None and (not 0 <= amps['reset'] <= 255 or amps['reset'] in wires):
                 problems.add(f'{rel} [speaker]', 'reset is a pin of the SoC, 0 to 255, different from the bus, interrupt and sound pins')
@@ -1135,10 +1139,11 @@ def table_text(socs, boards):
         amps = board.get('speaker')
         if amps:
             sound_pins = amps.get('sound_pins') or [0, 0, 0, 0]
+            reset = amps.get('reset')
+            reset_text = f', .reset = {reset}' if reset is not None else ''
             out.append(f'\t\t.speaker = {{ .sda = {amps["sda"]}, .scl = {amps["scl"]}, '
                        f'.address = {{ {amps["addresses"][0]:#04x}, {amps["addresses"][1]:#04x} }}, '
-                       f'.interrupt = {{ {amps["interrupts"][0]}, {amps["interrupts"][1]} }}, '
-                       f'.reset = {amps.get("reset", 0xff)},\n\t\t\t'
+                       f'.interrupt = {{ {amps["interrupts"][0]}, {amps["interrupts"][1]} }}{reset_text},\n\t\t\t'
                        f'.sound_pin = {{ {", ".join(str(pin) for pin in sound_pins)} }}, '
                        f'.sound_function = {amps.get("sound_function", 0)}, .tdm = {amps.get("tdm", 0)} }},')
         torch = board.get('torch')
