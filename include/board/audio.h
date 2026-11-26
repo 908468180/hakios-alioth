@@ -77,6 +77,25 @@ void hakios_speaker_quiesce(void);     /* powered down at once, without sleeping
 uint32_t hakios_speaker_monitor(bool tell);
 
 /*
+ * The CS35L41 speakers (bsd/dev/board/speaker_cs35l41.c): two Cirrus Logic amplifiers whose speaker
+ * protection runs on the chips' own DSPs, set up and run from their HALO v3 / WMDR v1 firmware in
+ * fw/cs35l41/ of the small image (see there). The sound's path (board/sound.c) calls the umi_speaker_*
+ * functions in place of the AW88261's hakios_speaker_* when the board lists "speaker-cs35l41".
+ */
+void hakios_speaker_cs35l41_init(void);  /* boot-arg umi_amp_probe=N: a look at the CS35L41 amplifiers */
+bool umi_speaker_dsp_test(void);         /* the chips' DSPs booted and the firmware verified, outputs never enabled */
+bool umi_speaker_prepare(void);          /* reset, trimmed, firmware and calibration loaded, outputs powered down */
+bool umi_speaker_start(void);            /* powered up and muted at -40 dB: only while the I2S clock runs */
+bool umi_speaker_volume(uint32_t below, uint32_t step_ms); /* below the loudest, in eighths of a dB; 6 dB a step */
+bool umi_speaker_healthy(void);          /* no protection fault; on one, both are held in reset at once */
+void umi_speaker_stop(void);             /* faded out, muted, global power off, the DSP left running */
+void umi_speaker_shutdown(void);         /* the chips reset at the run's end, their pins restored */
+void umi_speaker_quiesce(void);          /* held in reset at once, without sleeping: on a panic's way out */
+void umi_speaker_abort(void);            /* a set-up on the way gives up; none begins (the sound is being taken down) */
+void umi_speaker_i2c_test(uint32_t reads);       /* sound_i2c_test=N: the chip's ID read N times from each */
+bool umi_speaker_calibrated(void);       /* both chips' per-unit speaker resistance was loaded */
+
+/*
  * The speakers' guard (bsd/dev/board/guard.c): what the samples go through in the feeder on their
  * way to the amplifiers, for want of the DSP's speaker protection. Levels in eighths of a dB.
  */

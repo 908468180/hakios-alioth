@@ -28,6 +28,9 @@ AUDIO
 F:	drivers/board/audio.c
 F:	drivers/board/sound.c
 F:	drivers/board/speaker.c
+F:	drivers/board/speaker_cs35l41.c
+F:	drivers/board/cs35l41_audio.h
+F:	drivers/board/cs35l41_otp.h
 F:	drivers/board/mic.c
 F:	drivers/board/guard.c
 F:	drivers/board/adsp.c
@@ -42,7 +45,7 @@ T:	workbench/mic_driver_test.c
 T:	workbench/adsp_driver_test.c
 T:	workbench/guard_test.c
 D:	Documentation/drivers.md
-K:	speaker-aw88261, mic-wcd938x, adsp; sound=, adsp=
+K:	speaker-aw88261, speaker-cs35l41, mic-wcd938x, adsp; sound=, adsp=, umi_amp_probe=
 
 BACKLIGHT AND BRIGHTNESS
 F:	drivers/board/backlight.c

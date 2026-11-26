@@ -151,7 +151,7 @@ BOARD_SCHEMA = {
                   'sw_ctrl': (int, True), 'supplies': ([str], True), 'supply_mv': ([int], True), 'rf_clock': (str, True),
                   'firmware': (str, False), 'rampatch': (str, False), 'nvm': (str, False)},
     'speaker': {'sda': (int, True), 'scl': (int, True), 'addresses': ([int], True), 'interrupts': ([int], True),
-                'sound_pins': ([int], True), 'sound_function': (int, True), 'tdm': (int, False)},
+                'reset': (int, False), 'sound_pins': ([int], False), 'sound_function': (int, False), 'tdm': (int, False)},
     'buttons': {'pon': (int, True), 'volume_up': (int, True), 'pon_name': (str, False), 'volume_up_name': (str, False)},
     'rtc': {'peripheral': (int, True), 'name': (str, False)},
     'adsp': {'firmware': (str, True), 'memory': (int, True), 'memory_size': (int, True),
@@ -184,15 +184,17 @@ FEATURE_NEEDS = {'bluetooth-wcn-uart': ('pins', 'clocks', 'rpmh', 'spmi'), 'virt
                  'torch-pm8350c': ('spmi',), 'ddr-rpmh': ('rpmh',),
                  'camera-sm7325': ('spmi', 'pins', 'clocks', 'rpmh', 'smmu', 'camera'),
                  'gpu-a660': ('adreno', 'clocks', 'rpmh'),
+                 'gpu-a650': ('adreno', 'clocks', 'rpmh'),
                  # the part drivers that drive the SoC's pins, switch a bus's clocks on in the GCC, ask RPMh
                  # for a part's supply, and give a device its addresses in the SMMU
                  'touch-goodix': ('pins', 'clocks', 'rpmh'), 'touch-ft3658u': ('pins', 'clocks', 'rpmh'),
                  'touch-ft5x06': ('pins',),      # (and rpmh, if its touch_i2c names a supply: feature_needs())
-                 'speaker-aw88261': ('pins', 'clocks', 'rpmh', 'smmu'), 'haptic-aw86927': ('pins',),
+                 'speaker-aw88261': ('pins', 'clocks', 'rpmh', 'smmu'), 'speaker-cs35l41': ('pins', 'clocks', 'rpmh', 'smmu'),
+                 'haptic-aw86927': ('pins',),
                  'imu-lsm6dso': ('pins',), 'imu-bmi160': ('pins',),
                  'adsp': ('rpmh', 'ipc'), 'wifi-wcn6750': ('rpmh', 'pins', 'spmi', 'ipc', 'smmu'), 'mic-wcd938x': ('pins', 'lpass')}
 # ... and the stream of the SMMU that a part's DMA comes in on: [stream ID, mask], from the device tree's iommus
-STREAM_OF = {'speaker-aw88261': 'audio_stream', 'wifi-wcn6750': 'wifi_stream', 'camera-sm7325': 'camera_stream'}
+STREAM_OF = {'speaker-aw88261': 'audio_stream', 'speaker-cs35l41': 'audio_stream', 'wifi-wcn6750': 'wifi_stream', 'camera-sm7325': 'camera_stream'}
 WRITES_TO_PMIC = ('bluetooth-wcn-uart', 'torch-pm8350c', 'camera-sm7325')    # ... these through the arbiter's channels as well
 # The boot arguments that start a feature's driver, as a porter is to try them: the level that only looks
 # first where there is one. (Documentation/boot-args.md has every argument; a test holds these names to it.)
@@ -206,11 +208,13 @@ FEATURE_BOOTARGS = {
     'adsp': 'adsp=1',
     'display-scan': 'fb_scan=1, the default',
     'gpu-a660': 'gpu=1',
+    'gpu-a650': 'gpu=1',
     'virtio': 'virtio_net=1, virtio_input=1',
     'touch-goodix': 'touchscreen=1',
     'touch-ft3658u': 'touchscreen=1',
     'touch-ft5x06': 'touchscreen=-1 looks; touchscreen=1',
     'speaker-aw88261': 'speaker_probe=N looks; sound=N with adsp=1',
+    'speaker-cs35l41': 'umi_amp_probe=N looks; sound=N with adsp=1',
     'haptic-aw86927': 'haptic=N',
     'imu-lsm6dso': 'sensors=1 looks; sensors=2 follows the orientation',
     'imu-bmi160': 'sensors=1 looks; sensors=2 follows the orientation',
@@ -223,8 +227,8 @@ FEATURE_BOOTARGS = {
 # features that are a driver of one part as one phone has it wired, by the first word of their names
 PART_DRIVERS = ('bluetooth', 'touch', 'speaker', 'haptic', 'imu', 'torch', 'camera', 'wifi', 'mic', 'modem')
 # ... and of the board's own file
-FEATURE_NEEDS_OF_BOARD = {'bluetooth-wcn-uart': 'bluetooth', 'gpu-a660': 'gpu', 'adsp': 'adsp', 'buttons-pmic': 'buttons', 'torch-pm8350c': 'torch',
-                          'haptic-aw86927': 'haptic', 'speaker-aw88261': 'speaker', 'mic-wcd938x': 'mic', 'touch-goodix': 'touch',
+FEATURE_NEEDS_OF_BOARD = {'bluetooth-wcn-uart': 'bluetooth', 'gpu-a660': 'gpu', 'gpu-a650': 'gpu', 'adsp': 'adsp', 'buttons-pmic': 'buttons', 'torch-pm8350c': 'torch',
+                          'haptic-aw86927': 'haptic', 'speaker-aw88261': 'speaker', 'speaker-cs35l41': 'speaker', 'mic-wcd938x': 'mic', 'touch-goodix': 'touch',
                           'touch-ft3658u': 'touch', 'touch-ft5x06': 'touch_i2c', 'camera-sm7325': 'camera', 'imu-lsm6dso': 'imu',
                           'imu-bmi160': 'imu'}
 # ... and what a controller's driver uses of [touch] beyond what every one needs
@@ -334,7 +338,7 @@ def feature_needs(feature, board, soc):
         needs.append(f'intf1 in [display] and [clocks] in {soc_file}')
     if feature == 'display-scan' and clocks_missing(soc):
         needs.append(f'{clocks_missing(soc)} in [clocks] of {soc_file}')
-    if feature == 'gpu-a660' and clocks_missing(soc, ('gcc_disp_ahb_cbcr',)):
+    if feature in ('gpu-a660', 'gpu-a650') and clocks_missing(soc, ('gcc_disp_ahb_cbcr',)):
         needs.append(f'gcc_disp_ahb_cbcr in [clocks] of {soc_file}')
     radio = board.get('wifi')
     if feature == 'wifi-wcn6750' and not (isinstance(radio, dict) and 'dsp_memory' in radio and 'dsp_memory_size' in radio):
@@ -756,14 +760,20 @@ def load(problems=None):
                              'command database has them ("ldoc2": up to 7 lower-case letters, digits and dots)')
         amps = data.get('speaker')
         if amps is not None:
-            wires = [amps['sda'], amps['scl']] + list(amps['interrupts']) + list(amps['sound_pins'])
-            if len(amps['interrupts']) != 2 or len(amps['sound_pins']) != 4 or any(not 0 <= pin <= 255 for pin in wires) or \
+            wires = [amps['sda'], amps['scl']] + list(amps['interrupts'])
+            if 'sound_pins' in amps and amps['sound_pins'] is not None:
+                wires += list(amps['sound_pins'])
+            if len(amps['interrupts']) != 2 or any(not 0 <= pin <= 255 for pin in wires) or \
                     len(set(wires)) != len(wires):
-                problems.add(f'{rel} [speaker]', 'sda, scl, the two interrupts and the four sound_pins are eight different pins of the SoC, 0 to 255')
+                problems.add(f'{rel} [speaker]', 'sda, scl and the two interrupts are four different pins of the SoC, 0 to 255')
+            if 'sound_pins' in amps and amps['sound_pins'] is not None and len(amps['sound_pins']) != 4:
+                problems.add(f'{rel} [speaker]', 'sound_pins are the sound\'s four pins: bit clock, frame sync, data in, data out')
+            if 'reset' in amps and amps['reset'] is not None and (not 0 <= amps['reset'] <= 255 or amps['reset'] in wires):
+                problems.add(f'{rel} [speaker]', 'reset is a pin of the SoC, 0 to 255, different from the bus, interrupt and sound pins')
             if not 0 <= amps.get('tdm', 0) <= 4:
                 problems.add(f'{rel} [speaker]', 'tdm is the TDM interface: 0 the primary, 1 the secondary, 2 the tertiary, 3 the quaternary, '
                              '4 the quinary')
-            if not 1 <= amps['sound_function'] <= 15:
+            if 'sound_function' in amps and amps['sound_function'] is not None and not 1 <= amps['sound_function'] <= 15:
                 problems.add(f'{rel} [speaker]', 'sound_function is one of a pin\'s functions, 1 to 15 (0 is the plain pin)')
             if len(amps['addresses']) != 2 or len(set(amps['addresses'])) != 2 or any(not 0x08 <= a <= 0x77 for a in amps['addresses']):
                 problems.add(f'{rel} [speaker]', 'addresses are the two amplifiers\' different I2C addresses, 0x08 to 0x77')
@@ -1122,11 +1132,13 @@ def table_text(socs, boards):
             ]
         amps = board.get('speaker')
         if amps:
+            sound_pins = amps.get('sound_pins') or [0, 0, 0, 0]
             out.append(f'\t\t.speaker = {{ .sda = {amps["sda"]}, .scl = {amps["scl"]}, '
                        f'.address = {{ {amps["addresses"][0]:#04x}, {amps["addresses"][1]:#04x} }}, '
-                       f'.interrupt = {{ {amps["interrupts"][0]}, {amps["interrupts"][1]} }},\n\t\t\t'
-                       f'.sound_pin = {{ {", ".join(str(pin) for pin in amps["sound_pins"])} }}, '
-                       f'.sound_function = {amps["sound_function"]}, .tdm = {amps.get("tdm", 0)} }},')
+                       f'.interrupt = {{ {amps["interrupts"][0]}, {amps["interrupts"][1]} }}, '
+                       f'.reset = {amps.get("reset", 0xff)},\n\t\t\t'
+                       f'.sound_pin = {{ {", ".join(str(pin) for pin in sound_pins)} }}, '
+                       f'.sound_function = {amps.get("sound_function", 0)}, .tdm = {amps.get("tdm", 0)} }},')
         torch = board.get('torch')
         if torch:
             out.append(f'\t\t.torch = {{ .flash = {torch["flash"]:#05x}, .temp_alarm = {torch["alarm"]:#05x} }},')
@@ -1560,10 +1572,10 @@ def new_board(name, soc_name, dts=None, panel=None, description=None, moved=Fals
                 [('firmware', f'fw-audio-{name}'), ('memory', dsp['memory']), ('memory_size', dsp['memory_size'])], commented=True)
     amplifiers = board.get('speaker', {})
     if 'sound_pins' in amplifiers:
-        section(('The speaker\'s amplifiers, for the feature "speaker-aw88261": the sound\'s four pins are from the tree',
-                 '(bit clock, frame sync, data in, data out); the bus, the addresses, the interrupts and the pins\'',
-                 'function are yours to fill in (arch/arm64/boot/dts/_template/board.dts says where each is).'), 'speaker',
-                [('sound_pins', amplifiers['sound_pins'])], commented=True)
+        section(('The speaker\'s amplifiers, for a feature "speaker-...": the sound\'s four pins are from the tree',
+                 '(bit clock, frame sync, data in, data out); the bus, the addresses, the interrupts, a shared reset',
+                 '(the CS35L41 has one) and the pins\' function are yours to fill in (arch/arm64/boot/dts/_template/board.dts).'),
+                'speaker', [('sound_pins', amplifiers['sound_pins'])], commented=True)
     codec = board.get('mic', {})
     if 'codec_reset' in codec:
         section(('The microphones\' codec, for the feature "mic-wcd938x": its reset pin is from the tree.',), 'mic',

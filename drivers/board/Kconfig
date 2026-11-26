@@ -253,6 +253,14 @@ config SPEAKER_AMPS
 	help
 	  The amplifiers found on their bus and their state said (board/speaker.c, speaker_probe=).
 
+config SPEAKER_CS35L41
+	bool "The Cirrus CS35L41 speaker amplifiers"
+	default y
+	select QCOM_TLMM
+	help
+	  Two Cirrus CS35L41 "smart PA" amplifiers, whose protection runs on the chips' own DSPs, set up and
+	  run from their HALO v3 / WMDR v1 firmware (board/speaker_cs35l41.c, umi_amp_probe=).
+
 config HAPTIC
 	bool "The vibration motor's driver chip"
 	default y

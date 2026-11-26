@@ -132,6 +132,9 @@ hakios_drivers_init(void)
 	if (CONFIG_SPEAKER_AMPS) {
 		hakios_speaker_init();  /* boot-arg speaker_probe=N: a look at the speaker amplifiers */
 	}
+	if (CONFIG_SPEAKER_CS35L41) {
+		hakios_speaker_cs35l41_init();  /* boot-arg umi_amp_probe=N: a look at the CS35L41 amplifiers */
+	}
 	if (CONFIG_HAPTIC) {
 		hakios_haptic_init();  /* boot-arg haptic=N: the vibration motor */
 	}
