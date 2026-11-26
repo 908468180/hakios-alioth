@@ -2637,7 +2637,13 @@ step_core_space(void)
  * (Step 21 is what tells whether the 3D core gets out of secure mode with it.) There was a
  * boot-arg adreno_zap=0 for the second and later runs of a started phone; nothing reads it now.
  */
-#define ZAP_MEMORY              (is_a650 ? 0x8681a000ull : 0x8b71a000ull)
+/* Where the zap shader's reserved memory is: the SoC's pil_gpu_region, as the board's soc.dtsi
+ * adreno { } zap-shader says; it differs between firmware versions of the same SoC (the K40's
+ * HyperOS shifts every reserved-memory region up 0x5c00000 from the MIUI 12 layout), so it is
+ * read from the tree rather than fixed. 0 means the SoC's default, the value the reference port
+ * used for its phone. */
+#define ZAP_MEMORY              (hakios_board()->adreno.zap_shader ? (uint64_t)hakios_board()->adreno.zap_shader \
+                                     : (is_a650 ? 0x8681a000ull : 0x8b71a000ull))
 #define ZAP_MEMORY_SIZE         0x2000u
 
 /* TrustZone is to give the zap shader up, and its memory with it. */

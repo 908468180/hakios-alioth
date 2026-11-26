@@ -131,6 +131,7 @@ struct hakios_board {
 		uint32_t gpu, gmu, gpucc, cx_misc, rscc, smmu, pdc;
 		uint32_t qfprom;                /* the fuses, where the speed and gaming bins are */
 		uint32_t tsens;                 /* the TSENS controller with the GPU's two sensors; 0: not read */
+		uint32_t zap_shader;            /* the zap shader's reserved memory (pil_gpu_region); 0: the SoC's default */
 	} adreno;
 
 	/* the GPU (board: gpu { }) */
