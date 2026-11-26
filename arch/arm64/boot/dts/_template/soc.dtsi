@@ -148,8 +148,8 @@
 		tcs-offset = <0xd00>;           // qcom,tcs-offset of that node
 	};
 
-	// The Adreno's blocks, for the feature "gpu-a660". From the SoC's -gpu.dtsi (qcom,kgsl-3d0 and qcom,gmu,
-	// by their reg-names) and its main .dtsi. What differs between phones is the board's gpu { }.
+	// The Adreno's blocks, for the feature "gpu-a660" (and "gpu-a650"). From the SoC's -gpu.dtsi (qcom,kgsl-3d0
+	// and qcom,gmu, by their reg-names) and its main .dtsi. What differs between phones is the board's gpu { }.
 	adreno {
 		gpu = <0x03d00000>;             // qcom,kgsl-3d0, reg "kgsl_3d0_reg_memory": the 3D core
 		gmu = <0x03d6a000>;             // qcom,gmu, reg "kgsl_gmu_reg"
@@ -160,6 +160,9 @@
 		pdc = <0x0b290000>;             // qcom,gmu, reg "kgsl_gmu_pdc_cfg"
 		qfprom = <0x00780000>;          // the fuses (qfprom), where the board's gpu { } speed-fuse and gaming-fuse are
 		tsens = <0x0c265000>;           // optional: the TSENS controller with the GPU's sensors, read once a minute
+		zap-shader = <0x8681a000>;      // optional: the zap shader's reserved memory (pil_gpu_region); 0 leaves it to
+		                                // the driver's per-generation default. It can shift between firmware versions of
+		                                // the same SoC (the K40's HyperOS moves it up 0x5c00000 from the MIUI 12 layout)
 	};
 
 	// Temperature, for a board's thermal { }.
